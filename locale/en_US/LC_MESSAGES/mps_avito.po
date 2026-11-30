@@ -69,3 +69,24 @@ msgstr "Disputed"
 
 msgid "Closed"
 msgstr "Closed"
+
+msgid "Pickup point"
+msgstr "Pickup point"
+
+msgid "Seller partner pickup point"
+msgstr "Seller partner pickup point"
+
+msgid "Seller courier"
+msgstr "Seller courier"
+
+msgid "Yandex courier"
+msgstr "Yandex courier"
+
+msgid "In-store pickup"
+msgstr "In-store pickup"
+
+msgid "Parcel locker"
+msgstr "Parcel locker"
+
+msgid "Seller partner courier"
+msgstr "Seller partner courier"

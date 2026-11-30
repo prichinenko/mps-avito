@@ -174,7 +174,7 @@ $api = new class([]) extends mpsAvitoOperationsApi {
     {
         $this->calls[] = [$account,$path,$method,$payload];
         return ['hasMore'=>false,'orders'=>[['id'=>'50000000000000000','marketplaceId'=>'70000000000000001',
-            'createdAt'=>'2026-11-18T00:00:00Z','status'=>'ready_to_ship','delivery'=>['serviceType'=>'pvz'],
+            'createdAt'=>'2026-11-18T00:00:00Z','status'=>'ready_to_ship','delivery'=>['serviceType'=>'pvz','serviceName'=>'Boxberry'],
             'items'=>[['avitoId'=>'4131','id'=>'sku-a','count'=>2,'title'=>'Toy','prices'=>['price'=>420]]]]]];
     }
 };
@@ -189,6 +189,7 @@ $orders = new class(['company'=>'42'],['company_uuid'=>'company','profile_uuid'=
 };
 check($orders->sync([])===['offers_count'=>1,'interval'=>2500,'exit'=>1], 'Avito order paging failed');
 check($orders->saved[0]['50000000000000000']['delivery_model']==='pvz', 'Avito delivery mode was lost');
+check($orders->saved[0]['50000000000000000']['shipping_name']==='Boxberry', 'Avito delivery service was lost');
 check($orders->saved[1]['50000000000000000'][0]['price']==='420.0000', 'Avito item price was lost');
 check($orders->saved[2]['50000000000000000']==='70000000000000001', 'Avito label order ID was lost');
 $from = time()-2*86400;

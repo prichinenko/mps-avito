@@ -69,3 +69,24 @@ msgstr "Открыт спор"
 
 msgid "Closed"
 msgstr "Закрыт"
+
+msgid "Pickup point"
+msgstr "ПВЗ"
+
+msgid "Seller partner pickup point"
+msgstr "ПВЗ партнёра продавца"
+
+msgid "Seller courier"
+msgstr "Курьер продавца"
+
+msgid "Yandex courier"
+msgstr "Курьер Яндекса"
+
+msgid "In-store pickup"
+msgstr "Самовывоз из магазина"
+
+msgid "Parcel locker"
+msgstr "Постамат"
+
+msgid "Seller partner courier"
+msgstr "Курьер партнёра продавца"

@@ -42,6 +42,7 @@ class mpsAvitoCategory
             CURLOPT_FOLLOWLOCATION=>false,
         ]);
         $body = curl_exec($curl);
+        if (class_exists('mpsRequestObservation')) { mpsRequestObservation::record('avito',(int)curl_getinfo($curl,CURLINFO_HTTP_CODE),''); }
         $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         unset($curl);
         if (!is_string($body) || $status !== 200) {

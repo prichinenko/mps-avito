@@ -135,6 +135,7 @@ class mpsAvitoApi
             },
         ]);
         $body = curl_exec($curl);
+        if (class_exists('mpsRequestObservation')) { mpsRequestObservation::record('avito',(int)curl_getinfo($curl,CURLINFO_HTTP_CODE),$this->auth['from_domain'] ?? '',$this->auth['company_uuid'] ?? ''); }
         $status = (int)curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
         unset($curl);
         if ($body === false) {

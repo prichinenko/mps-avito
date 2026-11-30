@@ -17,7 +17,7 @@ class mpsAvitoOrders
      */
     protected function api(): mpsAvitoOperationsApi
     {
-        return new mpsAvitoOperationsApi((new mpsProfile($this->company['profile_uuid']))->api_auth);
+        return new mpsAvitoOperationsApi((new mpsProfile($this->company['profile_uuid']))->api_auth + ['company_uuid'=>$this->company['company_uuid']]);
     }
 
     /**
@@ -52,9 +52,11 @@ class mpsAvitoOrders
             $delivery = $order['delivery']['serviceType'] ?? null;
             $rows[$id] = ['company_uuid'=>$this->company['company_uuid'],'profile_uuid'=>$this->company['profile_uuid'],
                 'marketplace_order_id'=>(string)$id,'marketplace_status'=>$status,'currency'=>'RUB',
-                'delivery_model'=>in_array($delivery,['pvz','dbs','rdbs','postamat'],true) ? $delivery : null,
+                'delivery_model'=>is_string($delivery) && preg_match('/^[a-z0-9_]{1,32}$/D',$delivery) ? $delivery : null,
                 'marketplace_create_date'=>$date->format('Y-m-d'),'marketplace_create_datetime'=>$date->format('Y-m-d H:i:s'),
                 'marketplace_sync_datetime'=>date('Y-m-d H:i:s')];
+            $rows[$id]['shipping_name'] = is_string($order['delivery']['serviceName'] ?? null)
+                ? mb_substr(trim($order['delivery']['serviceName']),0,255) : '';
             if (mpsAvitoApi::validId($order['marketplaceId'] ?? null)) {
                 $marketplaceIds[$id] = (string)$order['marketplaceId'];
             }
@@ -85,6 +87,9 @@ class mpsAvitoOrders
         $model = new waModel();
         $model->exec('START TRANSACTION');
         try {
+            $services = array_column($rows,'shipping_name','marketplace_order_id');
+            foreach ($rows as &$order) { unset($order['shipping_name']); }
+            unset($order);
             mpsEntityBatch::save('mps_order',array_keys(reset($rows)),array_values($rows));
             $stored = $model->query('SELECT uuid,marketplace_order_id FROM mps_order
                 WHERE company_uuid=s:company AND marketplace_order_id IN (s:orders)',
@@ -92,6 +97,9 @@ class mpsAvitoOrders
             $parameters = [];
             foreach ($stored as $id=>$row) {
                 mpsOrderItems::replace($row['uuid'],$items[$id]);
+                if ($services[$id] !== '') {
+                    $parameters[] = ['mps_order_uuid'=>$row['uuid'],'name'=>'shipping_name','value'=>$services[$id]];
+                }
                 if (isset($marketplaceIds[$id])) {
                     $parameters[] = ['mps_order_uuid'=>$row['uuid'],'name'=>'avito_marketplace_id','value'=>$marketplaceIds[$id]];
                 }

@@ -152,7 +152,7 @@ class mpsAvitoProduct
      */
     protected function operations(): mpsAvitoOperationsApi
     {
-        return new mpsAvitoOperationsApi((new mpsProfile($this->company['profile_uuid']))->api_auth);
+        return new mpsAvitoOperationsApi((new mpsProfile($this->company['profile_uuid']))->api_auth + ['company_uuid'=>$this->company['company_uuid']]);
     }
 
     /**
@@ -161,6 +161,6 @@ class mpsAvitoProduct
     protected function api(): mpsAvitoApi
     {
         $profile = new mpsProfile($this->company['profile_uuid']);
-        return new mpsAvitoApi($profile->api_auth);
+        return new mpsAvitoApi($profile->api_auth + ['company_uuid'=>$this->company['company_uuid']]);
     }
 }
