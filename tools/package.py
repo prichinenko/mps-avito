@@ -103,16 +103,19 @@ def add_store_root(tar, prefix, epoch):
     tar.addfile(directory)
 
 
-def package(repo, output_dir, *, store=False, vendor=None):
+def package(repo, output_dir, *, store=False, vendor=None, staged=False):
     repo = Path(repo).resolve()
     output_dir = Path(output_dir).resolve()
-    commit = git(repo, 'rev-parse', '--verify', 'HEAD^{commit}').decode().strip()
-    # RU: Публикуем только коммит; незакоммиченный рабочий код не должен незаметно потеряться.
-    # EN: Package committed content only and reject uncommitted runtime changes.
+    ref = ('write-tree',) if staged else ('rev-parse', '--verify', 'HEAD^{commit}')
+    commit = git(repo, *ref).decode().strip()
+    # RU: При выпуске проверяем индекс, для повторной сборки — сохранённый коммит.
+    # EN: Compare runtime files with the staged release or the committed rebuild source.
     changed = git(repo, 'diff', '--name-only', commit, '--', *RUNTIME_ROOTS).decode().splitlines()
     untracked = git(repo, 'ls-files', '--others', '--exclude-standard', '--', *RUNTIME_ROOTS).decode().splitlines()
     dirty = [path for path in changed + untracked if included(path)]
     if dirty:
+        if staged:
+            raise ValueError('Stage runtime changes before packaging: ' + ', '.join(dirty))
         raise ValueError('Commit runtime changes before packaging: ' + ', '.join(dirty))
 
     prefix = 'avito/' if store else ARCHIVE_PREFIX
@@ -174,7 +177,7 @@ def package(repo, output_dir, *, store=False, vendor=None):
     manifest = output_dir / (filename + '.manifest.json')
     manifest.write_text(json.dumps({'application': 'mps', 'plugin': 'avito', 'version': f'{version}.{build}' if store else version, 'build': build,
                                    'format': 'webasyst-store' if store else 'manual',
-                                   'commit': commit, 'archive': filename, 'sha256': digest,
+                                   ('source_tree' if staged else 'commit'): commit, 'archive': filename, 'sha256': digest,
                                    'prefix': prefix, 'files': manifest_files},
                                   ensure_ascii=False, indent=2) + '\n')
     return archive, checksum, manifest
@@ -186,10 +189,11 @@ if __name__ == '__main__':
     parser.add_argument('--output-dir', type=Path)
     parser.add_argument('--store', action='store_true', help='Build a Webasyst Store submission archive')
     parser.add_argument('--vendor', help='Webasyst Developer ID for a product without a configured ID')
+    parser.add_argument('--index', action='store_true', help='Build a release from staged changes before commit')
     args = parser.parse_args()
     try:
         for artifact in package(args.repo, args.output_dir or Path('dist/store' if args.store else 'dist'),
-                                store=args.store, vendor=args.vendor):
+                                store=args.store, vendor=args.vendor, staged=args.index):
             print(artifact)
     except (ValueError, OSError, tarfile.TarError) as error:
         parser.exit(1, str(error) + '\n')
