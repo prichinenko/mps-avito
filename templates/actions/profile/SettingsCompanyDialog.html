@@ -15,7 +15,7 @@
                     </div>
                     <div class="field">
                         <label class="name" for="avito-account-id">{_wd('mps_avito','Avito account ID')|escape}</label>
-                        <div class="value"><input id="avito-account-id" name="settings[marketplace_company]" inputmode="numeric" pattern="[1-9][0-9]{0,31}" required value="{$settings.marketplace_company|default:''|escape}"></div>
+                        <div class="value"><input id="avito-account-id" name="settings[marketplace_company]" inputmode="numeric" pattern="[1-9][0-9]{literal}{0,31}{/literal}" required value="{$settings.marketplace_company|default:''|escape}"></div>
                     </div>
                 </div>
             </form>

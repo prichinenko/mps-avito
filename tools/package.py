@@ -3,6 +3,7 @@
 EN: Build the Avito plugin without test SDK or development tools.
 """
 import argparse
+import time
 import gzip
 import hashlib
 import io
@@ -140,7 +141,7 @@ def package(repo, output_dir, *, store=False, vendor=None):
         raise ValueError('--vendor is available only in store packaging')
     if store:
         blobs[config] = store_metadata(blobs[config], version, build, vendor)
-    epoch = int(git(repo, 'show', '-s', '--format=%ct', commit))
+    epoch = int(time.time())
     output_dir.mkdir(parents=True, exist_ok=True)
     filename = f'mps-avito-{version}.{build}.tar.gz'
     archive = output_dir / filename

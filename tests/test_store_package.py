@@ -6,6 +6,7 @@ import subprocess
 import tarfile
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location('package', ROOT / 'tools/package.py')
@@ -40,10 +41,22 @@ class StorePackageTest(unittest.TestCase):
             config = 'lib/config/plugin.php'
             (repo / config).write_text("<?php return ['prefix'=>'mps', 'version'=>'1.0'];")
             (repo / 'lib/config/build.php').write_text('<?php return 7;')
+            template = 'templates/actions/profile/SettingsCompanyDialog.html'
+            (repo / template).parent.mkdir(parents=True, exist_ok=True)
+            (repo / template).write_text('dialog')
             git('add', '.')
             git('commit', '-m', 'Store fixture')
-            archive, checksum, manifest = package.package(repo, Path(tmp) / 'store', store=True, vendor='123456')
+            with patch.object(package, 'time') as clock:
+                clock.time.return_value = 1800000000
+                archive, checksum, manifest = package.package(repo, Path(tmp) / 'store', store=True, vendor='123456')
+            clock.time.assert_called_once_with()
+            epoch = clock.time.return_value
+            self.assertEqual(int.from_bytes(archive.read_bytes()[4:8], 'little'), epoch)
             with tarfile.open(archive) as tar:
+                self.assertTrue(all(item.mtime == epoch for item in tar))
+                entry = tar.getmember(PRODUCT + '/' + template)
+                tar.extract(entry, tmp, filter="data")
+                self.assertEqual((Path(tmp) / entry.name).stat().st_mtime, epoch)
                 members = tar.getmembers()
                 self.assertEqual(members[0].name, PRODUCT)
                 self.assertTrue(members[0].isdir())
