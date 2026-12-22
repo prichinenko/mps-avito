@@ -26,6 +26,14 @@ def read_build(ref):
     return int(match[1])
 
 
+def release_cleanup(*revisions):
+    # RU: Удаление архивов не меняет версию плагина. При изменении кода нужна обычная сборка.
+    # EN: Pruning releases preserves the plugin version. Code changes still require a build.
+    changes = git("diff", "--name-status", "--no-renames", *revisions, "--", ".",
+                  ":(exclude)tools/", ":(exclude)tests/").splitlines()
+    return bool(changes) and all(row.startswith("D\treleases/") for row in changes)
+
+
 def bump():
     if git("ls-files", "-u"):
         raise RuntimeError("Resolve merge conflicts before incrementing the build")
@@ -34,6 +42,8 @@ def bump():
     merge_head = Path(git("rev-parse", "--git-path", "MERGE_HEAD"))
     if merge_head.exists():
         parents.extend(merge_head.read_text().splitlines())
+    if len(parents) == 1 and release_cleanup("--cached", head):
+        return
     number = max((read_build(parent) for parent in parents), default=0) + 1
     Path(BUILD).write_text(f"<?php\n\ndeclare(strict_types=1);\n\nreturn {number};\n")
     git("add", "--", BUILD)
@@ -44,7 +54,10 @@ def check(ref):
     commit, *parents = git("rev-list", "--parents", "-n", "1", ref).split()
     number = read_build(commit)
     previous = max((read_build(parent) for parent in parents), default=0)
-    if number <= previous:
+    if len(parents) == 1 and release_cleanup(parents[0], commit):
+        if number != previous:
+            raise RuntimeError("Release cleanup must preserve the plugin version")
+    elif number <= previous:
         raise RuntimeError(f"Build {number} at {commit} must exceed parent build {previous}")
     print(f"{commit}: build {number} OK")
 

@@ -1,9 +1,0 @@
-{
-  "product": "mps/plugins/avito",
-  "root": "",
-  "source_sha256": "89829844fb821fbdf3d4478f6b84e898cb055b98a0c6c1c80a819afe08804c4d",
-  "version": "1.0.14",
-  "archive": "avito-1.0.14.tar.gz",
-  "sha256": "97be14ca04c208366a811690344244691cd879398a467eecb0f19cf05df4283c",
-  "installation_only": true
-}
