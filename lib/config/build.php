@@ -1,3 +1,5 @@
 <?php
 
-return 14;
+declare(strict_types=1);
+
+return 15;

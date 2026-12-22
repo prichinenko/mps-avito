@@ -61,7 +61,7 @@ def metadata(app, build):
         if len(matches) != 1:
             raise ValueError('Expected one static application ' + field)
         values[field] = matches[0][1]
-    match = re.fullmatch(rb'<\?php\s+return ([0-9]+);\s*', build)
+    match = re.fullmatch(rb'<\?php\s+(?:declare\(strict_types=1\);\s+)?return ([0-9]+);\s*', build)
     if not re.fullmatch(r'\d+(?:\.\d+)+', values['version']) or not match:
         raise ValueError('Invalid application identity, version or build')
     number = int(match[1])

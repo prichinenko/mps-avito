@@ -20,7 +20,7 @@ def read_build(ref):
     if text is None:
         # Commits before the introduction of build.php have build zero.
         return 0
-    match = re.fullmatch(r"<\?php\s+return ([0-9]+);\s*", text)
+    match = re.fullmatch(r"<\?php\s+(?:declare\(strict_types=1\);\s+)?return ([0-9]+);\s*", text)
     if not match:
         raise RuntimeError(f"Invalid {BUILD} at {ref}")
     return int(match[1])
@@ -35,7 +35,7 @@ def bump():
     if merge_head.exists():
         parents.extend(merge_head.read_text().splitlines())
     number = max((read_build(parent) for parent in parents), default=0) + 1
-    Path(BUILD).write_text(f"<?php\n\nreturn {number};\n")
+    Path(BUILD).write_text(f"<?php\n\ndeclare(strict_types=1);\n\nreturn {number};\n")
     git("add", "--", BUILD)
     print(f"Webasyst build: {number}")
 
